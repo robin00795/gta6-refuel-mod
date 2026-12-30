@@ -26,8 +26,10 @@ OPENING FUEL FLAPS (OPTIONAL)
 - 94 vehicles get a fuel flap that really opens. The other vehicles can be filled up too, without a moving flap.
 - They need a launcher that loads the .dll files of its "mods" folder.
 - Built from YOUR game files: this package holds only the differences, no game model.
-- They cannot be used together with Real Car Logos, or with a mod that replaces the same cars: the installer
-  tells you and changes nothing. The refuel mod itself works with them.
+- With Real Car Logos 2.3, do not run Install-flaps.bat: use the optional file
+  Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip instead (same flaps, with the logos).
+- Another mod that replaces the same cars cannot be used with the flaps: the installer tells you and changes
+  nothing. The refuel mod itself works with it.
 - Offline only: the loader turns the archive signature check off in memory.
 - If your launcher keeps a dstorage cache, close the game and empty that folder after installing.
 
@@ -66,8 +68,10 @@ JOUER
 
 TRAPPES (OPTION)
 - 94 vehicules ont une trappe qui s'ouvre vraiment. Les autres se remplissent aussi, sans trappe mobile.
-- Pas en meme temps que Real Car Logos (Vrais logos) ou qu'un mod qui remplace les memes voitures :
-  l'installeur le dit et ne change rien. Le mod essence, lui, marche avec.
+- Avec Real Car Logos 2.3 (Vrais logos), ne lance pas Install-flaps.bat : prends a la place le fichier en option
+  Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip (memes trappes, avec les logos).
+- Pas en meme temps qu'un autre mod qui remplace les memes voitures : l'installeur le dit et ne change rien.
+  Le mod essence, lui, marche avec.
 - Hors ligne seulement. Si ton lanceur garde un cache dstorage, vide-le apres l'installation.
 
 REGLAGES : plugins\plein_essence.ini. JOURNAL : plugins\plein_essence.log.

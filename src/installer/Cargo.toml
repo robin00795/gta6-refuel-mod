@@ -17,3 +17,5 @@ strip = true
 [features]
 # tests only, on a copy: does not look for a running launcher
 essai = []
+# the version for players who have Real Car Logos 2.3: put over its patches
+logos = []

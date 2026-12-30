@@ -35,7 +35,7 @@ To remove: `Uninstall.bat`, and `Uninstall-flaps.bat` if you added the flaps.
 ### About the opening flaps
 - They are built on your PC from your own game files. The package holds only the differences, no game model, and your game files are never written.
 - They need a launcher that loads the `.dll` files of its `mods` folder. Offline only: the loader turns the archive signature check off in memory.
-- **With [Real Car Logos](https://github.com/robin00795/gta6-real-car-logos) 2.3, do not use `Install-flaps.bat`**: both change the same cars, so it stops and changes nothing. Take the optional file `Fuel-Flaps-for-Real-Car-Logos-2.3.zip` on [its 2.3 release page](https://github.com/robin00795/gta6-real-car-logos/releases/tag/v2.3) instead: same flaps, with the logos.
+- **With [Real Car Logos](https://github.com/robin00795/gta6-real-car-logos) 2.3, do not use `Install-flaps.bat`**: both change the same cars, so it stops and changes nothing. Take the optional file `Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip` in the [Releases](../../releases) of this mod instead: same flaps, with the logos. Install it after Real Car Logos 2.3.
 - Another mod that replaces the same cars cannot be used together with the flaps. The refuel mod itself works with it.
 - The public flap package was checked outside the game: every rebuilt file was read back the way the game reads it.
 
@@ -55,4 +55,4 @@ Free fan-made mod, not affiliated with Rockstar Games or Take-Two. Sounds made w
 ## Français
 Prends le pistolet à la pompe, tire le tuyau, ouvre la trappe et fais le plein. 94 véhicules ont une trappe qui s'ouvre vraiment (partie en option). Vise puis tire pour envoyer de l'essence par terre. Si tu démarres avec le pistolet dans la voiture, le tuyau s'arrache et la pompe fuit.
 
-Installation : ferme le jeu et son lanceur, dézippe, lance `Install.bat` et glisse le dossier de ton lanceur dans la fenêtre. Pour les trappes : `Install-flaps.bat`. Avec les Vrais logos de voitures 2.3, n'utilise pas `Install-flaps.bat` : prends à la place le fichier en option `Fuel-Flaps-for-Real-Car-Logos-2.3.zip`, sur la page de la 2.3. Le détail est dans `README.txt`.
+Installation : ferme le jeu et son lanceur, dézippe, lance `Install.bat` et glisse le dossier de ton lanceur dans la fenêtre. Pour les trappes : `Install-flaps.bat`. Avec les Vrais logos de voitures 2.3, n'utilise pas `Install-flaps.bat` : prends à la place le fichier en option `Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip`, dans les [Releases](../../releases) de ce mod. Le détail est dans `README.txt`.

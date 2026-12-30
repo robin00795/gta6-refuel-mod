@@ -22,7 +22,7 @@ use vicerpf_core::write::{naming, plan_in_place, Change, InPlace};
 const MAGIC: &[u8; 8] = b"LOGOPAK1";
 const DLL: &str = "carswap.dll";
 mod product; // what is specific to this mod
-use product::{CLASH, NAME, NEEDS, NO_ROOM, PAK, SAVE, TEMP, THINGS};
+use product::{UNDO, CLASH, NAME, NEEDS, NO_ROOM, PAK, SAVE, TEMP, THINGS};
 
 fn sha(b: &[u8]) -> String {
     Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
@@ -702,6 +702,26 @@ fn undo(mods: &Path) -> Result<bool> {
     Ok(true)
 }
 
+/// The version for Real Car Logos 2.3 goes over it: its patches must be there, as it made them (or as this mod left them before).
+fn over_logos(pack: &Pack, car: &Path, others: &[String], sure: bool) -> Result<()> {
+    ensure!(!others.iter().any(|o| o.to_lowercase().starts_with("fuel_flaps_")), "the flaps for the game's original cars are there, and they change the same cars.\nRun Uninstall-flaps.bat of the Refuel Mod first, then this again. Nothing was changed");
+    let mut odd = Vec::new();
+    for p in patches(pack)? {
+        let n = text(p, "out")?;
+        let f = car.join(n);
+        ensure!(f.is_file(), "Real Car Logos 2.3 is not in this mods folder ({n} is missing).\nInstall it first or, without the logos, use Install-flaps.bat of the Refuel Mod instead. Nothing was changed");
+        let s = sha_file(&f)?;
+        if s != text(p, "before")? && s != text(p, "sha")? {
+            odd.push(n);
+        }
+    }
+    if !odd.is_empty() {
+        println!("\nWARNING: these files are not the ones of Real Car Logos 2.3: {}\nThis happens with another version of the logos, another game version, or files changed by another mod.\nThey will be replaced by those of 2.3 with the flaps (kept aside, and put back by the uninstaller).", odd.join(", "));
+        ensure!(sure || yes("Continue anyway? (y/n)")?, "cancelled, nothing was changed");
+    }
+    Ok(())
+}
+
 fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()> {
     let here = std::env::current_exe()?.parent().context("no folder")?.to_path_buf();
     let pack = open_pack(&here.join(PAK))?;
@@ -716,7 +736,7 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
         println!("\nWARNING: your game files are not the ones this mod was made for (Xbox version 1.0.2.1).\n  {what}");
         println!("This happens with another game version, or files changed by another mod.");
         println!("You can continue: everything that still matches is installed, the rest keeps its original look.");
-        println!("Your game files are never changed, and Uninstall-flaps.bat removes the mod.");
+        println!("Your game files are never changed, and {UNDO} removes the mod.");
         Ok(sure || yes("Continue anyway? (y/n)")?)
     };
     if !odd.is_empty() {
@@ -727,11 +747,15 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
     let car = mods.join("carswap");
     let ours: Vec<&str> = patches(&pack)?.iter().map(|p| text(p, "out")).collect::<Result<_>>()?;
     let others = other_patches(&car, &ours)?;
-    let clash: Vec<&str> = others.iter().map(String::as_str).filter(|o| CLASH.iter().any(|c| o.to_lowercase().starts_with(c))).collect();
-    ensure!(clash.is_empty(), "another mod (Real Car Logos, or an added car) already changes these cars: {}\nThe opening flaps cannot be there at the same time. Nothing was changed.\nThe refuel mod itself works without them", clash.join(", "));
-    if !others.is_empty() {
-        println!("\nWARNING: other carswap patches are already there: {}\nIf they change the same {THINGS}, some of them will not work.\n(Welcome to Miami changes other files: continue.)", others.join(", "));
-        ensure!(sure || yes("Continue? (y/n)")?, "cancelled, nothing was changed");
+    if cfg!(feature = "logos") {
+        over_logos(&pack, &car, &others, sure)?;
+    } else {
+        let clash: Vec<&str> = others.iter().map(String::as_str).filter(|o| CLASH.iter().any(|c| o.to_lowercase().starts_with(c))).collect();
+        ensure!(clash.is_empty(), "another mod (Real Car Logos, or an added car) already changes these cars: {}\nThese flaps cannot be there at the same time. Nothing was changed.\nWith Real Car Logos 2.3, use Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip instead (on the page of the Refuel Mod)", clash.join(", "));
+        if !others.is_empty() {
+            println!("\nWARNING: other carswap patches are already there: {}\nIf they change the same {THINGS}, some of them will not work.\n(Welcome to Miami changes other files: continue.)", others.join(", "));
+            ensure!(sure || yes("Continue? (y/n)")?, "cancelled, nothing was changed");
+        }
     }
     println!("\nBuilding from your game ({NEEDS})...");
     let temp = car.join(TEMP);
@@ -771,7 +795,7 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
             println!("  {l}");
         }
     }
-    println!("\nTo remove the mod: Uninstall-flaps.bat");
+    println!("\nTo remove the mod: {UNDO}");
     Ok(())
 }
 
