@@ -1,4 +1,4 @@
-REFUEL MOD 1.8.0 - GTA VI on PC
+REFUEL MOD 1.8.1 - GTA VI on PC
 (Version francaise plus bas)
 
 Take the nozzle at a gas pump, pull the hose, open the fuel flap and fill up your car.
@@ -6,7 +6,10 @@ Take the nozzle at a gas pump, pull the hose, open the fuel flap and fill up you
 YOU NEED
 - the game, version 1.0.2.1;
 - a launcher with the VISE mod loader (vise_core.dll).
-Played with VIctory Suspect (native, VISE 1.2.1). LMB, Tequila, Hustler, BEER and others with VISE: not tested.
+Played with VIctory Suspect (native, VISE 1.2.1). On CNF the mod loads and finds the gas pumps in game; a whole
+fill-up there is not tested yet. LMB, Tequila, Hustler, BEER and others with VISE: not tested.
+- On CNF: VISE in its bin folder for the mod itself. For the flaps, also cnf-loader
+  (https://github.com/scarlettdoppler/cnf-loader), which loads the .dll files of its bin\mods folder.
 
 INSTALL
 1. Close the game and its launcher.
@@ -26,10 +29,11 @@ OPENING FUEL FLAPS (OPTIONAL)
 - 94 vehicles get a fuel flap that really opens. The other vehicles can be filled up too, without a moving flap.
 - They need a launcher that loads the .dll files of its "mods" folder.
 - Built from YOUR game files: this package holds only the differences, no game model.
-- With Real Car Logos 2.3, do not run Install-flaps.bat: use the optional file
-  Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip instead (same flaps, with the logos).
+- With Real Car Logos 2.4, do not run Install-flaps.bat: use the optional file
+  Refuel-Mod-Flaps-for-Real-Car-Logos-2.4.zip instead (same flaps, with the logos).
 - Another mod that replaces the same cars cannot be used with the flaps: the installer tells you and changes
   nothing. The refuel mod itself works with it.
+- Welcome to Miami can be there too: it does not change the cars.
 - Offline only: the loader turns the archive signature check off in memory.
 - If your launcher keeps a dstorage cache, close the game and empty that folder after installing.
 
@@ -45,13 +49,16 @@ Uninstall.bat, and Uninstall-flaps.bat if you added the flaps.
 
 ------------------------------------------------------------------------------------------------
 
-MOD ESSENCE 1.8.0 - GTA VI sur PC
+MOD ESSENCE 1.8.1 - GTA VI sur PC
 Prends le pistolet a la pompe, tire le tuyau, ouvre la trappe et fais le plein.
 
 IL FAUT
 - le jeu, version 1.0.2.1 ;
 - un lanceur avec le chargeur de mods VISE (vise_core.dll).
-Joue avec VIctory Suspect (natif, VISE 1.2.1). LMB, Tequila, Hustler, BEER et les autres avec VISE : non testes.
+Joue avec VIctory Suspect (natif, VISE 1.2.1). Sur CNF, le mod se charge et trouve les pompes en jeu ; un plein
+entier n'y est pas encore teste. LMB, Tequila, Hustler, BEER et les autres avec VISE : non testes.
+- Sur CNF : VISE dans son dossier bin pour le mod. Pour les trappes, il faut aussi cnf-loader
+  (https://github.com/scarlettdoppler/cnf-loader), qui charge les .dll de son dossier bin\mods.
 
 INSTALLER
 1. Ferme le jeu et son lanceur.
@@ -68,10 +75,11 @@ JOUER
 
 TRAPPES (OPTION)
 - 94 vehicules ont une trappe qui s'ouvre vraiment. Les autres se remplissent aussi, sans trappe mobile.
-- Avec Real Car Logos 2.3 (Vrais logos), ne lance pas Install-flaps.bat : prends a la place le fichier en option
-  Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip (memes trappes, avec les logos).
+- Avec Real Car Logos 2.4 (Vrais logos), ne lance pas Install-flaps.bat : prends a la place le fichier en option
+  Refuel-Mod-Flaps-for-Real-Car-Logos-2.4.zip (memes trappes, avec les logos).
 - Pas en meme temps qu'un autre mod qui remplace les memes voitures : l'installeur le dit et ne change rien.
   Le mod essence, lui, marche avec.
+- Welcome to Miami peut rester : il ne change pas les voitures.
 - Hors ligne seulement. Si ton lanceur garde un cache dstorage, vide-le apres l'installation.
 
 REGLAGES : plugins\plein_essence.ini. JOURNAL : plugins\plein_essence.log.

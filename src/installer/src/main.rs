@@ -21,6 +21,8 @@ use vicerpf_core::write::{naming, plan_in_place, Change, InPlace};
 
 const MAGIC: &[u8; 8] = b"LOGOPAK1";
 const DLL: &str = "carswap.dll";
+const CNF: &str = "cnf.exe";
+const CACHE: &str = "CNF keeps pictures it has already shown: open its settings, System tab, and empty its caches,\nor old brands can stay on screen.";
 mod product; // what is specific to this mod
 use product::{UNDO, CLASH, NAME, NEEDS, NO_ROOM, PAK, SAVE, TEMP, THINGS};
 
@@ -605,6 +607,15 @@ fn mods_folder(given: Option<String>) -> Result<PathBuf> {
             }
         }
     };
+    // CNF: its folder, its bin folder or cnf.exe itself may be given; mods are in bin\mods, which may not be there yet
+    let at = if m.is_file() { m.parent().map(Path::to_path_buf).unwrap_or_default() } else { m.clone() };
+    for bin in [at.join("bin"), at.clone()] {
+        if bin.join(CNF).is_file() {
+            let mods = bin.join("mods");
+            std::fs::create_dir_all(&mods).with_context(|| format!("{}: cannot be made", mods.display()))?;
+            return Ok(mods);
+        }
+    }
     ensure!(m.is_dir(), "{}: no such folder", m.display());
     // the launcher's own folder was given
     let inside = m.join("mods");
@@ -614,6 +625,11 @@ fn mods_folder(given: Option<String>) -> Result<PathBuf> {
     Ok(m)
 }
 
+/// The bin folder of CNF, when `mods` is its mods folder.
+fn cnf_bin(mods: &Path) -> Option<&Path> {
+    mods.parent().filter(|b| b.join(CNF).is_file())
+}
+
 fn not_running(mods: &Path) -> Result<()> {
     if cfg!(feature = "essai") {
         return Ok(());
@@ -621,7 +637,7 @@ fn not_running(mods: &Path) -> Result<()> {
     let o = std::process::Command::new("tasklist").args(["/fo", "csv", "/nh"]).output().context("tasklist")?;
     for l in String::from_utf8_lossy(&o.stdout).to_lowercase().lines() {
         let n = l.trim_start_matches('"');
-        if ["vodka", "victory", "larp", "lmb", "beer", "hustler", "tequila", "bandaid", "darner", "suspect"].iter().any(|p| n.starts_with(p)) {
+        if ["vodka", "victory", "larp", "lmb", "beer", "hustler", "tequila", "bandaid", "darner", "suspect", "cnf"].iter().any(|p| n.starts_with(p)) {
             bail!("close the game and its launcher, then try again ({} is running)", n.split('"').next().unwrap_or(""));
         }
     }
@@ -646,6 +662,51 @@ fn other_patches(car: &Path, ours: &[&str]) -> Result<Vec<String>> {
     Ok(others)
 }
 
+/// When a library was built (its PE header), 0 if it cannot be read.
+fn built(p: &Path) -> u32 {
+    let b = std::fs::read(p).unwrap_or_default();
+    let u = |at: usize| b.get(at..at + 4).map_or(0, |x| u32::from_le_bytes(x.try_into().unwrap()));
+    u((u(0x3c) as usize).saturating_add(8).min(b.len()))
+}
+/// Is it the loader these mods share, of any version?
+fn our_loader(p: &Path) -> bool {
+    let mark: Vec<u8> = "carswap.log".encode_utf16().flat_map(u16::to_le_bytes).collect();
+    std::fs::read(p).is_ok_and(|b| b.windows(mark.len()).any(|w| w == mark))
+}
+
+/// Real Car Logos leaves and Welcome to Miami stays, or the other way round: the one that stays (its folder `to`) keeps
+/// the newer loader, and takes over the library that was there before both, if it was someone else's.
+fn hand_over(dll: &Path, save: &Path, to: &Path) -> Result<()> {
+    let (old, kept) = (save.join(DLL), to.join(DLL));
+    if old.is_file() && our_loader(&old) {
+        if !dll.is_file() || built(&old) > built(dll) {
+            std::fs::copy(&old, dll)?;
+        }
+        std::fs::remove_file(&old)?;
+    } else if old.is_file() {
+        if kept.is_file() {
+            std::fs::remove_file(&kept)?;
+        }
+        std::fs::rename(&old, &kept)?;
+    }
+    let lp = to.join("liste.json");
+    let mut list: Value = serde_json::from_slice(&std::fs::read(&lp)?)?;
+    let files = list["files"].as_array_mut().context("liste.json")?;
+    files.retain(|f| f["name"].as_str() != Some(DLL));
+    if dll.is_file() {
+        files.push(json!({"name": DLL, "sha": sha_file(dll)?, "saved": kept.is_file()}));
+    }
+    std::fs::write(&lp, serde_json::to_vec_pretty(&list)?)?;
+    Ok(())
+}
+
+/// The optional fuel flaps of the Refuel Mod lie over the patches of Real Car Logos: they go first.
+fn flaps_first(mods: &Path) -> Result<()> {
+    ensure!(SAVE != "logos-sauvegarde" || !mods.join("carswap").join("flaps-for-logos-backup").join("liste.json").is_file(),
+        "the optional fuel flaps of the Refuel Mod are installed over Real Car Logos.\nRun their Uninstall-flaps-for-logos.bat first, then this again. Nothing was changed");
+    Ok(())
+}
+
 /// Puts back what `save` holds and takes away the files it lists as ours.
 fn undo(mods: &Path) -> Result<bool> {
     let car = mods.join("carswap");
@@ -668,9 +729,16 @@ fn undo(mods: &Path) -> Result<bool> {
             ensure!(save.join(n).is_file() || !place(n).is_file() || sha_file(&place(n))? != text(f, "sha")?, "{n}: backup missing");
         }
     }
+    let sister = ["logos-sauvegarde", "ville-sauvegarde", "flaps-backup"].iter().filter(|s| **s != SAVE).map(|s| car.join(s)).find(|s| s.join("liste.json").is_file());
+    if let Some(to) = &sister {
+        hand_over(&place(DLL), &save, to)?;
+    }
     for f in files {
         let (n, saved) = (text(f, "name")?, f["saved"].as_bool() == Some(true));
         let p = place(n);
+        if n == DLL && sister.is_some() {
+            continue;
+        }
         if n == DLL && shared && p.is_file() {
             let _ = std::fs::remove_file(save.join(n));
             continue;
@@ -691,9 +759,9 @@ fn undo(mods: &Path) -> Result<bool> {
             std::fs::remove_file(&p)?;
         }
     }
-    // the loader of a mod that is gone, left for this one: nobody needs it any more
+    // no patch left: nobody needs the shared loader any more
     let dll = place(DLL);
-    if !ours.contains(&DLL) && other_patches(&car, &[])?.is_empty() && dll.is_file() && list["dll"].as_str() == Some(&sha_file(&dll)?) {
+    if other_patches(&car, &[])?.is_empty() && dll.is_file() && our_loader(&dll) {
         std::fs::remove_file(&dll)?;
     }
     std::fs::remove_file(&lp)?;
@@ -702,21 +770,21 @@ fn undo(mods: &Path) -> Result<bool> {
     Ok(true)
 }
 
-/// The version for Real Car Logos 2.3 goes over it: its patches must be there, as it made them (or as this mod left them before).
+/// The version for Real Car Logos 2.4 goes over it: its patches must be there, as it made them (or as this mod left them before).
 fn over_logos(pack: &Pack, car: &Path, others: &[String], sure: bool) -> Result<()> {
     ensure!(!others.iter().any(|o| o.to_lowercase().starts_with("fuel_flaps_")), "the flaps for the game's original cars are there, and they change the same cars.\nRun Uninstall-flaps.bat of the Refuel Mod first, then this again. Nothing was changed");
     let mut odd = Vec::new();
     for p in patches(pack)? {
         let n = text(p, "out")?;
         let f = car.join(n);
-        ensure!(f.is_file(), "Real Car Logos 2.3 is not in this mods folder ({n} is missing).\nInstall it first or, without the logos, use Install-flaps.bat of the Refuel Mod instead. Nothing was changed");
+        ensure!(f.is_file(), "Real Car Logos 2.4 is not in this mods folder ({n} is missing).\nInstall it first or, without the logos, use Install-flaps.bat of the Refuel Mod instead. Nothing was changed");
         let s = sha_file(&f)?;
         if s != text(p, "before")? && s != text(p, "sha")? {
             odd.push(n);
         }
     }
     if !odd.is_empty() {
-        println!("\nWARNING: these files are not the ones of Real Car Logos 2.3: {}\nThis happens with another version of the logos, another game version, or files changed by another mod.\nThey will be replaced by those of 2.3 with the flaps (kept aside, and put back by the uninstaller).", odd.join(", "));
+        println!("\nWARNING: these files are not the ones of Real Car Logos 2.4: {}\nThis happens with another version of the logos, another game version, or files changed by another mod.\nThey will be replaced by those of 2.4 with the flaps (kept aside, and put back by the uninstaller).", odd.join(", "));
         ensure!(sure || yes("Continue anyway? (y/n)")?, "cancelled, nothing was changed");
     }
     Ok(())
@@ -744,6 +812,17 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
     }
     let mods = mods_folder(mods)?;
     not_running(&mods)?;
+    flaps_first(&mods)?;
+    ensure!(SAVE != "logos-sauvegarde" || !mods.join("carswap").join("flaps-backup").join("liste.json").is_file(),
+        "the fuel flaps of the Refuel Mod for the game's original cars are installed, and they change the same cars.\nRun Uninstall-flaps.bat of the Refuel Mod first, then this again. Nothing was changed.\nTo have both, add its file Refuel-Mod-Flaps-for-Real-Car-Logos-2.4.zip after this mod");
+    if let Some(bin) = cnf_bin(&mods) {
+        println!("\nCNF found: {}", bin.display());
+        if !bin.join("avrt.dll").is_file() {
+            println!("\nWARNING: CNF does not load mods by itself, and cnf-loader is not there (no avrt.dll next to cnf.exe).");
+            println!("Without it this mod does nothing. Get it here, before or after this install:\n  https://github.com/scarlettdoppler/cnf-loader/releases");
+            ensure!(sure || yes("Continue? (y/n)")?, "cancelled, nothing was changed");
+        }
+    }
     let car = mods.join("carswap");
     let ours: Vec<&str> = patches(&pack)?.iter().map(|p| text(p, "out")).collect::<Result<_>>()?;
     let others = other_patches(&car, &ours)?;
@@ -751,7 +830,7 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
         over_logos(&pack, &car, &others, sure)?;
     } else {
         let clash: Vec<&str> = others.iter().map(String::as_str).filter(|o| CLASH.iter().any(|c| o.to_lowercase().starts_with(c))).collect();
-        ensure!(clash.is_empty(), "another mod (Real Car Logos, or an added car) already changes these cars: {}\nThese flaps cannot be there at the same time. Nothing was changed.\nWith Real Car Logos 2.3, use Refuel-Mod-Flaps-for-Real-Car-Logos-2.3.zip instead (on the page of the Refuel Mod)", clash.join(", "));
+        ensure!(clash.is_empty(), "another mod (Real Car Logos, or an added car) already changes these cars: {}\nThese flaps cannot be there at the same time. Nothing was changed.\nWith Real Car Logos 2.4, use Refuel-Mod-Flaps-for-Real-Car-Logos-2.4.zip instead (on the page of the Refuel Mod)", clash.join(", "));
         if !others.is_empty() {
             println!("\nWARNING: other carswap patches are already there: {}\nIf they change the same {THINGS}, some of them will not work.\n(Welcome to Miami changes other files: continue.)", others.join(", "));
             ensure!(sure || yes("Continue? (y/n)")?, "cancelled, nothing was changed");
@@ -795,6 +874,9 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
             println!("  {l}");
         }
     }
+    if cnf_bin(&mods).is_some() {
+        println!("\n{CACHE}");
+    }
     println!("\nTo remove the mod: {UNDO}");
     Ok(())
 }
@@ -827,8 +909,12 @@ fn run(args: Vec<String>) -> Result<()> {
     if back {
         let mods = mods_folder(mods)?;
         not_running(&mods)?;
+        flaps_first(&mods)?;
         ensure!(undo(&mods)?, "this mod is not installed there");
         println!("\nRemoved, everything is as before");
+        if cnf_bin(&mods).is_some() {
+            println!("\n{CACHE}");
+        }
         return Ok(());
     }
     install(game, mods, sure)

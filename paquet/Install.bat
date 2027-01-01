@@ -3,14 +3,14 @@ setlocal EnableDelayedExpansion
 title Refuel mod - install
 cd /d "%~dp0"
 echo.
-echo  REFUEL MOD 1.8.0 for GTA VI
+echo  REFUEL MOD 1.8.1 for GTA VI
 echo  ---------------------------
 if not exist "files\plein_essence.asi" (echo  Unzip the whole folder first. & goto fin)
 set "L=%~1"
 if not defined L (
  echo  Close the game and its launcher first.
  echo.
- echo  Drop your launcher folder here ^(Suspect, LMB, Tequila, Hustler, BEER...^), then press Enter:
+ echo  Drop your launcher folder here ^(Suspect, CNF, LMB, Tequila, Hustler, BEER...^), then press Enter:
  set /p "L=> "
 )
 if not defined L goto fin

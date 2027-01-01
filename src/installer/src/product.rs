@@ -2,7 +2,7 @@
 #[cfg(not(feature = "logos"))]
 pub const NAME: &str = "Refuel - opening fuel flaps";
 #[cfg(feature = "logos")]
-pub const NAME: &str = "Refuel Mod - fuel flaps for Real Car Logos 2.3";
+pub const NAME: &str = "Refuel Mod - fuel flaps for Real Car Logos 2.4";
 pub const PAK: &str = "flaps.pak";
 #[cfg(not(feature = "logos"))]
 pub const SAVE: &str = "flaps-backup";

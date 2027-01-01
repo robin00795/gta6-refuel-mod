@@ -2,6 +2,7 @@
 // Plein d'essence : prendre le pistolet a la pompe, tirer le tuyau (vraie corde du jeu), remplir, raccrocher.
 #include <string>
 #include "manette_ps.hpp"
+#include "image_jeu.hpp"
 #include "crochets.hpp"
 #include <windows.h>
 #include <xaudio2.h>
@@ -99,12 +100,12 @@ struct Volet{V pivot,axe,centre,n;float angle=0;};
 static struct{H car;int os=-1;Volet f;float k=0,but=0,q0[4],p0[3],qv[4]={0,0,0,1};float*repos=nullptr;int m=-1;int crochet=0,tenu=0,vus=0,passe0=0;bool secours=false;double ferme=-1;bool pris=false,dit_=false;int ecrase=0,poses=0;}TR;
 static uint8_t*jeu_base; static bool jeu_essai; extern "C" __declspec(dllexport) void essai_jeu(uint8_t*b){jeu_base=b;jeu_essai=true;}
 // lit (ecrit=0) ou pose (ecrit=1) la place de l'os par rapport a la caisse ; adresses du jeu 1.0.2.1, verifiees avant tout appel
-static int os_local(H h,int b,float*q,float*p,int ecrit){__try{alignas(16)H c=h;auto g=jeu_base?jeu_base:(uint8_t*)GetModuleHandleW(nullptr);static const uint8_t S1[]={0x56,0x48,0x83,0xEC,0x20,0xE8},S2[]={0x41,0x57,0x41,0x56,0x41,0x54,0x56,0x57,0x53,0x48,0x81,0xEC,0xD8};
+static int os_local(H h,int b,float*q,float*p,int ecrit){__try{alignas(16)H c=h;auto g=jeu_base?jeu_base:image_jeu();static const uint8_t S1[]={0x56,0x48,0x83,0xEC,0x20,0xE8},S2[]={0x41,0x57,0x41,0x56,0x41,0x54,0x56,0x57,0x53,0x48,0x81,0xEC,0xD8};
  if(!jeu_essai&&(memcmp(g+0xC51680,S1,sizeof S1)||memcmp(g+0x4DA4E20,S2,sizeof S2)))return -8;
  auto e=((void*(*)(void*))(g+0xC51680))(&c);if(!e)return -1;auto s=((uint8_t*(*)(void*))(*(void***)e)[0xA8/8])(e);if(!s)return -2;int nb=*(int*)(s+0x1D4),n=*(int*)(s+0x1D8);auto d=*(uint8_t**)s;if(!d||b<0||b>=nb||nb>8192||n<=0||n>8192)return -3;int m=*(int16_t*)(d+(size_t)n*96+0x30+b*2);if(m<0||m>=n)return -4;
  auto t=(float*)(d+(size_t)m*48);float l=t[0]*t[0]+t[1]*t[1]+t[2]*t[2]+t[3]*t[3];if(!(l>.9f&&l<1.1f&&std::fabs(t[4])<20&&std::fabs(t[5])<20&&std::fabs(t[6])<20))return -5;
  if(!ecrit){memcpy(q,t,16);memcpy(p,t+4,12);return m;}memcpy(t,q,16);memcpy(t+4,p,12);((void(*)(void*,int))(g+0x4DA4E20))(s,b);return m;}__except(EXCEPTION_EXECUTE_HANDLER){return -9;}}
-static uint8_t*jeu_(){return jeu_base?jeu_base:(uint8_t*)GetModuleHandleW(nullptr);}
+static uint8_t*jeu_(){return jeu_base?jeu_base:image_jeu();}
 static void*squelette(H h){__try{alignas(16)H c=h;auto g=jeu_();auto e=((void*(*)(void*))(g+0xC51680))(&c);return e?((void*(*)(void*))(*(void***)e)[0xA8/8])(e):nullptr;}__except(EXCEPTION_EXECUTE_HANDLER){return nullptr;}}
 // secours : la pose de repos du modele, d'ou le jeu repart a chaque image (touche toutes les voitures de ce modele tant que la trappe est ouverte)
 static float*repos_de(void*s,int b,const float*q,const float*p){__try{auto S=(uint8_t*)s;int n=*(int*)(S+0x14);if(n<1||n>16)return nullptr;for(int i=0;i<n;i++){auto d=*(uint8_t**)(S+0x18+i*8);int k=*(uint16_t*)(d+0x6C);if(b>=k){b-=k;continue;}auto f=(float*)(*(uint8_t**)(d+0x28)+(size_t)b*0x50);
@@ -161,7 +162,7 @@ static void trace_fin(){if(trace){N(NN::GRAPHICS::END_PETROL_TRAIL_DECALS);trace
 static void jet_fin(){if(jet_id){N(NN::GRAPHICS::STOP_PARTICLE_FX_LOOPED,int32_t{jet_id},false);N(NN::GRAPHICS::REMOVE_PARTICLE_FX,int32_t{jet_id},false);if(existe(pistolet))N(NN::GRAPHICS::REMOVE_PARTICLE_FX_FROM_ENTITY,pistolet);jet_id=0;son_fin(2);dit("jet coupe apres %.1f s, %d flaques",temps-jet_t,flaque_n);}trace_fin();}
 // vitesse des gouttes : l'effet la lit en trois endroits (cle x 0.386 m x taille). On la monte pendant qu'on s'en sert, on la rend apres
 static constexpr float FX_CLE[2]={2.9218f,3.f},FX_K=2.625f,FX_G=9.24f,FX_LENT=1.143f;static float jet_v=FX_LENT;
-static int fx_vite(bool vite){__try{auto g=jeu_base?jeu_base:(uint8_t*)GetModuleHandleW(nullptr);static const uint8_t S[]={0x56,0x48,0x83,0xEC,0x60,0x89,0x4C,0x24,0x24,0x85,0xC9};if(!jeu_essai&&memcmp(g+0x2983B20,S,sizeof S))return -1;
+static int fx_vite(bool vite){__try{auto g=jeu_base?jeu_base:image_jeu();static const uint8_t S[]={0x56,0x48,0x83,0xEC,0x60,0x89,0x4C,0x24,0x24,0x85,0xC9};if(!jeu_essai&&memcmp(g+0x2983B20,S,sizeof S))return -1;
  auto b=((uint8_t*(*)(uint32_t))(g+0x2983B20))(J_PAQUET);if(!b)return -2;if(*(uint8_t**)(b+0x10)!=b+0xC17C||memcmp(b+0xC17C,"scr_ie_gfu",11))return -3;
  float*k[3];int i=0;for(int o:{0x16B0,0x19B0,0x1CB0}){auto f=*(float**)(b+o);if(!f||*(uint16_t*)(b+o+8)!=1)return -4;k[i++]=f+4;}
  for(auto f:k)for(int j=0;j<2;j++)if(std::fabs(f[j]-FX_CLE[j])>.01f&&std::fabs(f[j]-FX_CLE[j]*FX_K)>.03f)return -5;
@@ -322,6 +323,6 @@ static void pas(double dt){
 }
 static void VISE_CALL tick(void*,double dt){if(casse)return;try{J.bind(hote);if(!J.ready()||!std::isfinite(dt)||dt<=0)return;pas(std::min(dt,.25));}catch(...){casse=true;dit("ARRET : exception");}}
 BOOL WINAPI DllMain(HMODULE m,DWORD r,void*){if(r==DLL_PROCESS_ATTACH){moi=m;DisableThreadLibraryCalls(m);}return TRUE;}
-VISE_PLUGIN_ENTRY(const vise_host_api_v1*h,vise_plugin_info_v1*info){vise::Host a(h);if(auto s=a.check();s!=VISE_OK)return s;if(hote)return VISE_ERR_ALREADY_REGISTERED;if(!a.has_capability("script_tick"))return VISE_ERR_NOT_SUPPORTED;if(auto s=vise::fill_info(info,"plein-essence","1.8.0","Refuel Mod");s!=VISE_OK)return s;
- wchar_t b[1024];GetModuleFileNameW(moi,b,1024);dossier=std::filesystem::path(b).parent_path();if(dossier.filename()==L".vise-hot")dossier=dossier.parent_path();DeleteFileW((dossier/L"plein_essence.log").c_str());lis_reg();hote=a;if(auto s=a.register_tick(tick,nullptr,&tick_h);s!=VISE_OK){hote=vise::Host(nullptr);return s;}dit("plein-essence 1.8.0 charge");return VISE_OK;}
+VISE_PLUGIN_ENTRY(const vise_host_api_v1*h,vise_plugin_info_v1*info){vise::Host a(h);if(auto s=a.check();s!=VISE_OK)return s;if(hote)return VISE_ERR_ALREADY_REGISTERED;if(!a.has_capability("script_tick"))return VISE_ERR_NOT_SUPPORTED;if(auto s=vise::fill_info(info,"plein-essence","1.8.1","Refuel Mod");s!=VISE_OK)return s;
+ wchar_t b[1024];GetModuleFileNameW(moi,b,1024);dossier=std::filesystem::path(b).parent_path();if(dossier.filename()==L".vise-hot")dossier=dossier.parent_path();DeleteFileW((dossier/L"plein_essence.log").c_str());lis_reg();hote=a;if(auto s=a.register_tick(tick,nullptr,&tick_h);s!=VISE_OK){hote=vise::Host(nullptr);return s;}dit("plein-essence 1.8.1 charge");return VISE_OK;}
 VISE_PLUGIN_SHUTDOWN(const vise_host_api_v1*h){if(hote.get()!=h)return;try{J.bind(hote);if(J.ready()&&(etat!=REPOS||inv_pompe.id))range("arret du plugin");if(J.ready()&&TR.pris&&existe(TR.car))trappe_pose(0);}catch(...){}trappe_lache();crochets::enleve();casse=true;(void)hote.unregister_tick(tick_h);ps.arrete();if(xa){for(auto&v:vx)if(v){v->DestroyVoice();v=nullptr;}if(xm)xm->DestroyVoice();xa->Release();xa=nullptr;}hote=vise::Host(nullptr);}
